@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172e3d">
+<title>사직서 서명 · 최우영스시</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#eef2f5;color:#1c2a33;font:16px/1.5 -apple-system,BlinkMacSystemFont,'Noto Sans KR','Apple SD Gothic Neo',sans-serif}
+header{background:#172e3d;color:#fff;padding:16px 18px}
+header b{font-size:18px;letter-spacing:.5px}header small{display:block;color:#a8c0cc;font-size:12px;margin-top:2px}
+main{max-width:760px;margin:auto;padding:14px}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:1px solid #cfdbe2;border-radius:12px;background:#fff;color:#22404f;font-weight:700;padding:12px 14px;min-height:48px;touch-action:manipulation}
+button:active{transform:translateY(1px)}
+.primary{background:#245968;border-color:#245968;color:#fff}
+.big{display:block;width:100%;font-size:17px;min-height:56px;margin-top:10px}
+.card{background:#fff;border:1px solid #dbe5ea;border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 10px}
+.preview{display:block;width:100%;height:auto;border:1px solid #cfd8dd;border-radius:6px;background:#fff;box-shadow:0 4px 18px #1c2a3314}
+.notice{background:#fff7e8;border:1px solid #f1d7b3;color:#7a4a10;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.done{background:#e8f6ee;border:1px solid #b7e0cc;color:#1b6b47;border-radius:12px;padding:12px;font-weight:700;margin-bottom:12px}
+.done small{display:block;font-weight:500;color:#3d7a5d}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:13px;color:#5b7180;font-weight:600;margin-bottom:4px}
+input[type=text],input[type=date],input[type=email]{width:100%;padding:11px;border:1px solid #cfdbe2;border-radius:10px;background:#f8fafb;font-size:16px}
+.full{grid-column:1/-1}
+.reasons{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.reasons label{display:flex;align-items:center;gap:5px;margin:0;font-size:14px;color:#22404f;border:1px solid #dbe5ea;border-radius:9px;padding:8px 6px;background:#fff}
+.reasons input{width:18px;height:18px;accent-color:#245968}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.btns .wide{grid-column:1/-1}
+.mailBtn{background:#1f6fb2;border-color:#1f6fb2;color:#fff}
+.list button{display:block;width:100%;text-align:left;margin-top:6px;font-weight:600}
+.list small{display:block;color:#6d8290;font-weight:500;font-size:12px}
+.hint{font-size:12.5px;color:#6d8290;margin:8px 0 0}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#dfe7ec;border-radius:12px;padding:4px;margin-bottom:12px}
+.tabs button{border:0;background:none;min-height:44px}.tabs button.on{background:#fff;color:#245968;box-shadow:0 1px 4px #0001}
+/* 서명창 */
+#sigSheet{position:fixed;inset:0;z-index:50;background:#0d1b23cc;display:none;align-items:flex-end;justify-content:center}
+#sigSheet.show{display:flex}
+.sheet{background:#fff;width:100%;max-width:760px;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 4px;font-size:18px}.sheet p{margin:0 0 10px;color:#5b7180;font-size:14px}
+#pad{display:block;width:100%;height:230px;border:2px dashed #9fb6c2;border-radius:14px;background:#fbfdfe;touch-action:none}
+.padBtns{display:grid;grid-template-columns:1fr 1fr 2fr;gap:8px;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#172e3d;color:#fff;padding:11px 18px;border-radius:24px;font-size:14px;z-index:80;max-width:calc(100vw - 28px);text-align:center;display:none}
+@media(max-width:480px){.reasons{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+@media print{@page{size:A4;margin:0}body{background:#fff}header,.card:not(.printOnly),.notice,.done,.btns,.tabs,#sigSheet,.toast,.hint{display:none!important}main{padding:0;max-width:none}.printOnly{border:0;padding:0;margin:0}.preview{border:0;box-shadow:none;border-radius:0;width:210mm;height:297mm}}
+</style>
+</head>
+<body>
+<header><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>최우영스시 · 사직서</b><small id="hsub"></small></div><button type="button" id="adminBtn" style="background:#ffffff1f;border-color:#ffffff40;color:#fff;min-height:40px;padding:6px 12px;font-size:13px">🔒 관리자</button></div></header>
+<main id="app"></main>
+
+<div id="sigSheet" role="dialog" aria-modal="true" aria-labelledby="sigT">
+  <div class="sheet">
+    <h3 id="sigT">✍️ 서명해 주세요</h3>
+    <p>네모 칸 안에 손가락으로 이름을 쓰듯 서명하세요. 저장하면 사직서에 고정되어 수정할 수 없습니다.</p>
+    <canvas id="pad"></canvas>
+    <div class="padBtns"><button type="button" id="padCancel">닫기</button><button type="button" id="padClear">지우기</button><button type="button" class="primary" id="padSave">저장</button></div>
+  </div>
+</div>
+<div id="pwSheet" style="position:fixed;inset:0;z-index:60;background:#0d1b23cc;display:none;align-items:center;justify-content:center;padding:16px"><div class="card" style="width:100%;max-width:380px;margin:0"><h2>🔒 관리자 비밀번호</h2><input type="password" id="pwIn" autocomplete="off" style="width:100%;padding:12px;border:1px solid #cfdbe2;border-radius:10px;font-size:17px" placeholder="비밀번호"><p class="hint" id="pwMsg"></p><div class="btns"><button type="button" id="pwCancel">닫기</button><button type="button" class="primary" id="pwOk">확인</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ===== 기본 내용 (대표님이 바꿀 수 있음) ===== */
+const DEFAULT = {
+  company:'최우영스시', ceo:'최우영', bizNo:'383-86-00307', bizAddr:'서울특별시 구로구 디지털로 288, 지1층 비118호(구로동, 대륭포스트타워1차)',
+  dept:'홀', rank:'과장', name:'신영순', birth:'1971-08-09',
+  addr:'서울특별시 구로구 구로3동 212-8 대륭포스트타워 1차 지하1층',
+  join:'2023-08-01', last:'2026-11-24', reasons:['건강']
+};
+const REASONS = ['개인사유','권고사직','건강','거주지변동','계약만료','가사사정','결혼','출산'];
+const KEY = 'cwy-resign-v1';
+const ADMIN_HASH = '0c5a09abb5b14e448148958e8b694385214a4040a2e54269c55a8b7dc8510f87';
+function sha256(str){ /* 인터넷 연결·보안 주소가 없어도 되도록 직접 계산 */
+  const b=unescape(encodeURIComponent(str)), K=[], H=[]; let p=2;
+  const isP=n=>{ for(let i=2;i*i<=n;i++) if(n%i===0) return false; return true; };
+  const fr=x=>((x-Math.floor(x))*4294967296)|0;
+  for(let n=0;n<64;p++) if(isP(p)){ if(n<8) H[n]=fr(Math.pow(p,1/2)); K[n++]=fr(Math.pow(p,1/3)); }
+  const w=[], l=b.length*8; let m=b+'\x80'; while(m.length%64!==56) m+='\x00';
+  for(let i=0;i<m.length;i++) w[i>>2]|=m.charCodeAt(i)<<((3-i%4)*8);
+  w[w.length]=Math.floor(l/4294967296); w[w.length]=l|0;
+  const r=(v,n)=>(v>>>n)|(v<<(32-n));
+  for(let j=0;j<w.length;j+=16){ const W=w.slice(j,j+16); let [a,bb,c,d,e,f,g,h]=H;
+    for(let i=0;i<64;i++){ if(i>=16){ const x=W[i-15], y=W[i-2]; W[i]=(W[i-16]+(r(x,7)^r(x,18)^(x>>>3))+W[i-7]+(r(y,17)^r(y,19)^(y>>>10)))|0; }
+      const t1=(h+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[i]+(W[i]|0))|0, t2=((r(a,2)^r(a,13)^r(a,22))+((a&bb)^(a&c)^(bb&c)))|0;
+      h=g; g=f; f=e; e=(d+t1)|0; d=c; c=bb; bb=a; a=(t1+t2)|0; }
+    H[0]=(H[0]+a)|0; H[1]=(H[1]+bb)|0; H[2]=(H[2]+c)|0; H[3]=(H[3]+d)|0; H[4]=(H[4]+e)|0; H[5]=(H[5]+f)|0; H[6]=(H[6]+g)|0; H[7]=(H[7]+h)|0; }
+  return H.map(v=>('00000000'+(v>>>0).toString(16)).slice(-8)).join('');
+}
+let isAdmin=false;
+/* ===== Firebase: 직원이 서명하면 서버에 저장 → 관리자 화면에 바로 보임 (고기야·수산·소방앱과 같은 choiwooyoung-group-89e95) ===== */
+const FB_CONFIG = {
+  apiKey: "AIzaSyCaj5m5klkQCAC-C7mmoWWsLCbuVxPsS00",
+  authDomain: "choiwooyoung-group-89e95.firebaseapp.com",
+  projectId: "choiwooyoung-group-89e95",
+  storageBucket: "choiwooyoung-group-89e95.firebasestorage.app",
+  messagingSenderId: "257145752605",
+  appId: "1:257145752605:web:3a39c330dbc08ca267caf4"
+};
+const COL = 'resignations';
+let fdb = null, cloudDocs = {}, cloudErr = '', cloudRaw = '', unsub = null;
+/* 이름이 같은 프로젝트가 둘이라, 규칙이 들어간 쪽에 저장되도록 둘 다 연결 */
+const FB_CONFIG2 = {
+  apiKey: "AIzaSyCcnjPm4_5_Jf7TzhWaMzjPPMvsHEoplZ4",
+  authDomain: "choiwooyoung-group.firebaseapp.com",
+  projectId: "choiwooyoung-group",
+  storageBucket: "choiwooyoung-group.firebasestorage.app",
+  messagingSenderId: "509134206471",
+  appId: "1:509134206471:web:3fcdf12bc8e6e5aa435ca2"
+};
+let DBS = [];   // [{name, db, ok, err}]
+try{ if(window.firebase){
+  DBS.push({name:FB_CONFIG.projectId, db:firebase.initializeApp(FB_CONFIG).firestore(), ok:null, err:''});
+  DBS.push({name:FB_CONFIG2.projectId, db:firebase.initializeApp(FB_CONFIG2, 'second').firestore(), ok:null, err:''});
+  fdb = DBS[0].db;
+} }catch(e){ cloudErr = '연결 준비 실패'; }
+const withTimeout = (pr, ms)=>Promise.race([pr, new Promise((_, r)=>setTimeout(()=>r(new Error('timeout')), ms))]);
+function fbMsg(e){ const m = String((e && (e.code || e.message)) || e); return /permission/i.test(m) ? 'Firebase 규칙에 resignations 허용이 필요해요' : /timeout|unavailable|network|offline/i.test(m) ? '인터넷 연결이 불안정해요' : m.slice(0,60); }
+async function cloudPut(doc){
+  if(!DBS.length) throw new Error('offline');
+  const o = Object.assign({}, doc); delete o.uploaded; delete o._local; delete o.upErr;
+  let lastErr = null;
+  for(const x of DBS.slice().sort((a,b)=>(b.ok===true)-(a.ok===true))){   // 되는 쪽 먼저
+    try{ await withTimeout(x.db.collection(COL).doc(doc.id).set(o), 15000); x.ok = true; return; }
+    catch(e){ lastErr = e; if(/permission/i.test(String(e.code||e.message))){ x.ok = false; x.err = 'permission-denied'; } }
+  }
+  throw lastErr || new Error('offline');
+}
+async function retryPending(){
+  const S = store(); let ch = false;
+  for(const d of Object.values(S.docs || {})){ if(d.sig && !d.uploaded){ try{ await cloudPut(d); d.uploaded = true; delete d.upErr; ch = true; }catch(e){ d.upErr = fbMsg(e) + ' · ' + String((e && (e.code||e.message)) || e).slice(0,120) + ' · ' + location.protocol; ch = true; } } }
+  if(ch){ storeSave(S); if(mode==='view' && cur && S.docs[cur.id] && S.docs[cur.id].uploaded && !cur.uploaded){ cur = S.docs[cur.id]; render(); } if(isAdmin) renderList(); }
+}
+const cloudParts = {};
+function watchCloud(){
+  if(!DBS.length || unsub) return;
+  const subs = DBS.map(x=>x.db.collection(COL).onSnapshot(snap=>{
+      const m = {}; snap.forEach(d=>m[d.id] = d.data()); cloudParts[x.name] = m; x.ok = true; x.err = '';
+      cloudDocs = Object.assign({}, ...Object.values(cloudParts)); cloudErr = DBS.some(y=>y.ok) ? '' : cloudErr; cloudRaw = ''; renderList(); },
+    err=>{ x.ok = false; x.err = String(err.code || err.message); if(!DBS.some(y=>y.ok)){ cloudErr = fbMsg(err); cloudRaw = DBS.map(y=>y.name + ': ' + (y.ok ? 'OK' : (y.err || '대기'))).join(' / '); }
+      renderList(); setTimeout(()=>{ if(isAdmin && mode==='edit' && !DBS.some(y=>y.ok)){ unsub = null; watchCloud(); } }, 8000); }));
+  unsub = ()=>subs.forEach(f=>{ try{ f(); }catch(e){} });
+}
+function renderList(){
+  const el = $('docList'); if(!el) return;
+  const S = store(), all = Object.assign({}, cloudDocs);
+  Object.values(S.docs || {}).forEach(d=>{ if(d.sig && !all[d.id]) all[d.id] = Object.assign({}, d, {_local:true}); });
+  const L = Object.values(all).filter(d=>d.sig).sort((a,b)=>(b.signedAt||0)-(a.signedAt||0)); if(DBS.some(y=>y.ok)) cloudErr = '';
+  el.innerHTML = `<div class="card list"><h2>✅ 서명 완료된 사직서 <small style="font-weight:500;color:${cloudErr||!fdb?'#b23b3b':'#2f7a56'}">${!DBS.length ? '⚠ 인터넷 연결을 확인하세요' : cloudErr ? '⚠ ' + esc(cloudErr) : '☁️ 직원이 서명하면 바로 여기에 나타나요'}</small></h2>${cloudErr ? `<p class="hint" style="word-break:break-all">상세: ${esc(cloudRaw)} · 주소: ${esc(location.protocol + '//' + location.host)}<br>8초마다 자동으로 다시 연결합니다.</p><button type="button" id="reconn">🔄 지금 다시 연결</button>` : ''}` +
+    (L.length ? L.map(d=>`<button type="button" data-open="${esc(d.id)}">${esc(d.name)} · ${esc(d.dept)} ${esc(d.rank)}${d._local ? ' <span style="color:#b25b00">📱 아직 서버 전송 안 됨</span>' + (d.upErr ? `<small style="color:#b23b3b">이유: ${esc(d.upErr)}</small>` : '') : ''}<small>${kDate(d.signedDate)} 서명 · ${new Date(d.signedAt).toLocaleString('ko-KR')} · 사직희망일 ${kDate(d.last)}</small></button>`).join('') : '<p class="hint">아직 서명된 사직서가 없어요.</p>') + `</div>`;
+  if($('reconn')) $('reconn').onclick=()=>{ if(unsub){ try{ unsub(); }catch(e){} unsub=null; } cloudErr='연결 중…'; renderList(); watchCloud(); };
+  el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{ cur = Object.assign({}, all[b.dataset.open]); delete cur._local; mode='view'; render(); });
+}
+const $ = id=>document.getElementById(id);
+const esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){ const el=$('toast'); el.textContent=t; el.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.display='none',2600); }
+function store(){ try{ return JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ return {}; } }
+function storeSave(s){ try{ localStorage.setItem(KEY, JSON.stringify(s)); return true; }catch(e){ toast('저장 공간이 부족해요. 이미지를 먼저 공유해 두세요'); return false; } }
+function kDate(ds){ if(!ds) return ''; const [y,m,d]=ds.split('-').map(Number); return `${y}년 ${m}월 ${d}일`; }
+function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+/* 링크에 담기 (서버 없이 직원에게 전달) */
+function enc(o){ return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function dec(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; return JSON.parse(decodeURIComponent(escape(atob(s)))); }
+
+/* ===== A4 사직서 그리기 (1654×2339 = A4 200dpi) ===== */
+const W=1654, H=2339, FONT="'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+function fitText(ctx, text, maxW, size, weight){
+  let s=size; ctx.font=`${weight||400} ${s}px ${FONT}`;
+  while(s>20 && ctx.measureText(text).width>maxW){ s-=2; ctx.font=`${weight||400} ${s}px ${FONT}`; }
+}
+function wrap(ctx, text, maxW){
+  const out=[]; let line='';
+  for(const ch of text){ if(ctx.measureText(line+ch).width>maxW && line){ out.push(line); line=ch.trim()?ch:''; } else line+=ch; }
+  if(line) out.push(line); return out;
+}
+function loadImg(src){ return new Promise(r=>{ if(!src) return r(null); const im=new Image(); im.onload=()=>r(im); im.onerror=()=>r(null); im.src=src; }); }
+async function drawA4(doc){
+  const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,W,H); x.fillStyle='#111'; x.strokeStyle='#222'; x.textBaseline='middle';
+  // 제목
+  x.textAlign='center'; x.font=`900 92px ${FONT}`; x.fillText('사  직  서', W/2, 270);
+  // 표
+  const L=150, R=W-150, TW=R-L, lw=250, vw=(TW-2*lw)/2;
+  const cols=[L, L+lw, L+lw+vw, L+2*lw+vw, R];
+  const rows=[400, 530, 660, 790, 940, 1150];
+  x.lineWidth=2.5;
+  const cellBg=(x0,y0,x1,y1)=>{ x.fillStyle='#f1f3f5'; x.fillRect(x0,y0,x1-x0,y1-y0); x.fillStyle='#111'; };
+  // 라벨 칸 배경
+  for(let r=0;r<5;r++){ cellBg(cols[0],rows[r],cols[1],rows[r+1]); if(r===0||r===1||r===3) cellBg(cols[2],rows[r],cols[3],rows[r+1]); }
+  // 선
+  x.strokeRect(L, rows[0], TW, rows[5]-rows[0]);
+  for(let r=1;r<5;r++){ x.beginPath(); x.moveTo(L,rows[r]); x.lineTo(R,rows[r]); x.stroke(); }
+  x.beginPath(); x.moveTo(cols[1],rows[0]); x.lineTo(cols[1],rows[5]); x.stroke();
+  [0,1,3].forEach(r=>{ [cols[2],cols[3]].forEach(cx=>{ x.beginPath(); x.moveTo(cx,rows[r]); x.lineTo(cx,rows[r+1]); x.stroke(); }); });
+  const label=(t,x0,x1,y0,y1,sub)=>{ x.textAlign='center'; x.font=`700 36px ${FONT}`; if(sub){ x.fillText(t,(x0+x1)/2,(y0+y1)/2-20); x.font=`500 26px ${FONT}`; x.fillText(sub,(x0+x1)/2,(y0+y1)/2+22); } else x.fillText(t,(x0+x1)/2,(y0+y1)/2); };
+  const val=(t,x0,x1,y0,y1)=>{ x.textAlign='left'; fitText(x,t,x1-x0-48,40,500); x.fillText(t,x0+24,(y0+y1)/2); };
+  label('소      속',cols[0],cols[1],rows[0],rows[1]); val(doc.dept,cols[1],cols[2],rows[0],rows[1]);
+  label('직위 / 직급',cols[2],cols[3],rows[0],rows[1]); val(doc.rank,cols[3],cols[4],rows[0],rows[1]);
+  label('성       명',cols[0],cols[1],rows[1],rows[2]); val(doc.name,cols[1],cols[2],rows[1],rows[2]);
+  label('생 년 월 일',cols[2],cols[3],rows[1],rows[2]); val(kDate(doc.birth),cols[3],cols[4],rows[1],rows[2]);
+  label('주      소',cols[0],cols[1],rows[2],rows[3]); val(doc.addr,cols[1],cols[4],rows[2],rows[3]);
+  label('입  사  일',cols[0],cols[1],rows[3],rows[4]); val(kDate(doc.join),cols[1],cols[2],rows[3],rows[4]);
+  label('사직희망일',cols[2],cols[3],rows[3],rows[4],'(마지막 근무일)'); val(kDate(doc.last),cols[3],cols[4],rows[3],rows[4]);
+  label('사직사유',cols[0],cols[1],rows[4],rows[5]);
+  // 사유 체크
+  const cw=(R-cols[1])/4;
+  REASONS.forEach((t,i)=>{
+    const cx=cols[1]+30+(i%4)*cw, cy=rows[4]+(i<4?70:140), on=(doc.reasons||[]).includes(t);
+    x.lineWidth=3; x.strokeRect(cx,cy-17,34,34);
+    if(on){ x.lineWidth=6; x.strokeStyle='#c0262d'; x.beginPath(); x.moveTo(cx+6,cy); x.lineTo(cx+15,cy+11); x.lineTo(cx+31,cy-14); x.stroke(); x.strokeStyle='#222'; }
+    x.textAlign='left'; x.font=`${on?800:500} 34px ${FONT}`; x.fillText(({'건강':'건   강','결혼':'결   혼','출산':'출   산'})[t]||t,cx+48,cy);
+  });
+  x.lineWidth=2.5;
+  // 문구
+  x.textAlign='left';
+  const para=['상기 본인은 위 사유로 사직하고자 하오니 결재하여주시기 바랍니다.','본 사직서는 본인의 자유의사에 따라 제출하며 본 사직의사를 번복하지 아니하겠습니다.'];
+  fitText(x, para[1], TW-20, 40, 500);
+  x.fillText(para[0], L+130, 1300); x.fillText(para[1], L+10, 1370);
+  // 작성일 (서명한 날 자동)
+  x.textAlign='center'; x.font=`600 46px ${FONT}`;
+  x.fillText('작성일 :   ' + (doc.signedDate ? (([y,m,d])=>`${y} 년   ${m} 월   ${d} 일`)(doc.signedDate.split('-').map(Number)) : '         년        월       일'), W/2, 1640);
+  // 상기작성인 + 서명
+  const sy=1850; x.textAlign='right'; x.font=`600 46px ${FONT}`;
+  const tail='(서명)', tailW=x.measureText(tail).width; x.fillText(tail, R, sy);
+  x.font=`700 50px ${FONT}`; const nmW=x.measureText(doc.name).width; x.fillText(doc.name, R-tailW-60, sy);
+  x.font=`600 46px ${FONT}`; x.fillText('상기작성인 :', R-tailW-60-nmW-40, sy);
+  const sig=await loadImg(doc.sig);
+  if(sig){ const bw=300, bh=150, k=Math.min(bw/sig.width, bh/sig.height), w=sig.width*k, h=sig.height*k, cx=R-tailW/2; x.drawImage(sig, Math.min(cx-w/2, W-80-w), sy-h/2, w, h); }
+  // 하단
+  x.textAlign='center'; x.font=`800 58px ${FONT}`; x.fillText(`(주)${doc.company} 대표 ${doc.ceo} 귀하`, W/2, 2090);
+
+  return c;
+}
+function canvasBlob(c){ return new Promise(r=>c.toBlob(r,'image/png')); }
+function fileName(doc){ return `사직서_${doc.name}_${doc.signedDate||todayStr()}.png`; }
+
+/* ===== 화면 ===== */
+let mode='edit', cur=null;   // edit: 대표님 작성 · sign: 직원 서명 · view: 서명 완료본
+function boot(){
+  const h=location.hash.match(/^#d=(.+)$/);
+  $('adminBtn').style.display=h?'none':'';   // 링크로 받은 직원 폰에는 관리자 버튼 없음
+  $('adminBtn').textContent=isAdmin?'🔓 관리자 나가기':'🔒 관리자';
+  if(h){ try{ const d=dec(h[1]); const S=store(), saved=(S.docs||{})[d.id]; cur=saved||d; mode=saved&&saved.sig?'view':'sign'; render(); return; }catch(e){ toast('링크가 손상되었어요'); } }
+  const S=store();
+  if(isAdmin){ cur=Object.assign({}, DEFAULT, S.draft||{}, {id:uid()}); mode='edit'; render(); return; }
+  /* 이 폰에서 방금 서명한 사직서가 있으면 고정된 모습 그대로 보여 줌 */
+  const lastDone=S.lastSigned && (S.docs||{})[S.lastSigned];
+  if(lastDone && lastDone.sig){ cur=lastDone; mode='view'; render(); return; }
+  cur=Object.assign({}, DEFAULT, S.draft||{}, {id:S.pendingId||uid()}); delete cur.sig; delete cur.signedAt; delete cur.signedDate;
+  mode='sign'; render();
+}
+async function render(){
+  const app=$('app');
+  if(mode==='edit'){
+        $('hsub').textContent='관리자 · 사직서 내용 작성 → 서명 요청';
+    app.innerHTML=`
+      <div class="card"><h2>📝 사직서 내용</h2>
+        <div class="grid">
+          <div><label>상호</label><input type="text" id="f-company" value="${esc(cur.company)}"></div>
+          <div><label>대표</label><input type="text" id="f-ceo" value="${esc(cur.ceo)}"></div>
+          <div><label>사업자등록번호</label><input type="text" id="f-bizNo" value="${esc(cur.bizNo)}"></div>
+          <div><label>사업장 주소</label><input type="text" id="f-bizAddr" value="${esc(cur.bizAddr)}"></div>
+          <div><label>소속</label><input type="text" id="f-dept" value="${esc(cur.dept)}"></div>
+          <div><label>직위 / 직급</label><input type="text" id="f-rank" value="${esc(cur.rank)}"></div>
+          <div><label>성명</label><input type="text" id="f-name" value="${esc(cur.name)}"></div>
+          <div><label>생년월일</label><input type="date" id="f-birth" value="${esc(cur.birth)}"></div>
+          <div class="full"><label>주소</label><input type="text" id="f-addr" value="${esc(cur.addr)}"></div>
+          <div><label>입사일</label><input type="date" id="f-join" value="${esc(cur.join)}"></div>
+          <div><label>사직희망일 (마지막 근무일)</label><input type="date" id="f-last" value="${esc(cur.last)}"></div>
+          <div class="full"><label>사직사유</label><div class="reasons">${REASONS.map(r=>`<label><input type="checkbox" data-reason="${r}" ${(cur.reasons||[]).includes(r)?'checked':''}>${r}</label>`).join('')}</div></div>
+        </div>
+        <p class="hint">작성일은 직원이 서명하는 날짜로 자동으로 들어갑니다.</p>
+        <p class="hint" style="font-size:11.5px">버전 v5 · 연결: ${DBS.map(x=>esc(x.name) + (x.ok===true ? ' ✅' : x.ok===false ? ' ❌' : ' …')).join(' / ') || '없음'}</p>
+      </div>
+      <div class="card printOnly"><img class="preview" id="pv" alt="사직서 미리보기"></div>
+      <div class="card"><h2>✍️ 서명 받기</h2>
+        <button type="button" class="big primary" id="sendLink">💬 직원에게 서명 링크 보내기</button>
+        <button type="button" class="big" id="signHere">📱 이 폰에서 바로 서명받기 (관리자 잠금)</button>
+        <p class="hint">직원이 링크를 열어 서명하고 저장하면, 서명이 고정된 A4 사직서 이미지를 <b>메일·카톡으로 대표님께 보내는 버튼</b>이 나옵니다.</p>
+      </div>
+      <div id="docList"></div>`;
+    app.querySelectorAll('input').forEach(el=>el.addEventListener('change',()=>{ readForm(); refreshPreview(); }));
+    $('sendLink').onclick=sendLink; $('signHere').onclick=()=>{ readForm(); const miss=[['name','성명'],['dept','소속'],['rank','직위/직급'],['last','사직희망일']].filter(([k])=>!cur[k]).map(([,n])=>n); if(miss.length){ toast(miss.join('·')+'을(를) 입력하세요'); return; } if(!(cur.reasons||[]).length){ toast('사직사유를 하나 이상 체크하세요'); return; } const S=store(); S.pendingId=uid(); delete S.lastSigned; storeSave(S); isAdmin=false; boot(); toast('관리자 잠금 · 직원에게 폰을 건네 주세요'); };
+    renderList(); watchCloud();
+    refreshPreview();
+    return;
+  }
+  if(mode==='sign'){
+    $('hsub').textContent=`${cur.name}님 · 내용을 확인하고 서명해 주세요`;
+    app.innerHTML=`
+      <div class="notice">📄 아래 사직서 내용을 확인한 뒤 <b>✍️ 서명하기</b>를 눌러 주세요. 작성일은 오늘 날짜로 자동 입력됩니다.</div>
+      <div class="card printOnly"><img class="preview" id="pv" alt="사직서"></div>
+      <button type="button" class="big primary" id="openPad">✍️ 서명하기</button>`;
+    $('openPad').onclick=openPad;
+    refreshPreview(Object.assign({}, cur, {signedDate:todayStr()}));
+    return;
+  }
+  // view: 서명 완료 · 고정
+  $('hsub').textContent=`${cur.name}님 사직서 · 서명 완료 (수정 불가)`;
+  const linked=!!location.hash;
+  app.innerHTML=`
+    <div class="done">✅ ${kDate(cur.signedDate)} 서명 완료 · 고정됨<small>${new Date(cur.signedAt).toLocaleString('ko-KR')} 저장 · 문서번호 ${esc(cur.id)}</small></div>
+    <div class="card printOnly"><img class="preview" id="pv" alt="서명된 사직서"></div>
+    ${isAdmin?`<div class="btns">
+      <button type="button" class="wide mailBtn" id="shareMail">📧 메일로 보내기 (A4 이미지)</button>
+      <button type="button" id="shareAny">💬 카톡 등 공유</button>
+      <button type="button" id="saveImg">🖼 이미지 저장</button>
+      <button type="button" class="wide" id="printIt">🖨 A4 인쇄</button>
+      <button type="button" class="wide" id="backEdit">← 관리자 처음 화면</button>
+      <button type="button" class="wide" id="delDoc" style="color:#b23b3b;border-color:#f0c4c4">🗑 이 사직서 삭제</button>
+    </div><p class="hint">메일 앱(Gmail·네이버 메일 등)을 고르면 A4 사직서 이미지가 첨부된 채로 열립니다.</p>`
+    : cur.uploaded ? `<div class="done" style="text-align:center">✅ 서명이 저장되고 제출되었습니다${linked ? '' : '<small>폰을 대표님께 돌려 드려 주세요.</small>'}</div>`
+    : `<div class="done" style="text-align:center">✅ 서명이 저장되었습니다<small>제출 중… 이 화면을 잠시 열어 두세요</small></div>`}`;
+  if($('shareMail')) $('shareMail').onclick=()=>shareDoc(true);
+  if($('shareAny')) $('shareAny').onclick=()=>shareDoc(false);
+  if($('saveImg')) $('saveImg').onclick=saveImg;
+  if($('printIt')) $('printIt').onclick=()=>window.print();
+  if($('backEdit')) $('backEdit').onclick=()=>{ mode='edit'; boot(); };
+  if($('delDoc')) $('delDoc').onclick=async()=>{
+    if(!confirm(`${cur.name}님 사직서를 삭제할까요?\n서버와 이 폰에서 모두 지워지고 되돌릴 수 없습니다.`)) return;
+    if(cur.uploaded || cloudDocs[cur.id]){ try{ const rs = await Promise.allSettled(DBS.map(x=>withTimeout(x.db.collection(COL).doc(cur.id).delete(), 15000))); if(!rs.some(r=>r.status==='fulfilled')) throw rs[0] ? rs[0].reason : new Error('offline'); }catch(e){ if(!confirm('서버에서는 지우지 못했어요 (' + fbMsg(e) + ').\n이 폰에서만 지울까요?')) return; } }
+    const S=store(); if(S.docs) delete S.docs[cur.id]; if(S.lastSigned===cur.id) delete S.lastSigned; storeSave(S);
+    toast('삭제했습니다'); mode='edit'; boot(); };
+  refreshPreview();
+}
+function readForm(){
+  ['company','ceo','bizNo','bizAddr','dept','rank','name','birth','addr','join','last'].forEach(k=>cur[k]=$('f-'+k).value.trim());
+  cur.reasons=[...document.querySelectorAll('[data-reason]')].filter(i=>i.checked).map(i=>i.dataset.reason);
+  const S=store(); S.draft=Object.fromEntries(['company','ceo','bizNo','bizAddr','dept','rank','name','birth','addr','join','last','reasons'].map(k=>[k,cur[k]])); storeSave(S);
+}
+let pvUrl=null;
+async function refreshPreview(doc){
+  const c=await drawA4(doc||cur), b=await canvasBlob(c);
+  if(pvUrl) URL.revokeObjectURL(pvUrl); pvUrl=URL.createObjectURL(b);
+  if($('pv')) $('pv').src=pvUrl;
+}
+async function sendLink(){
+  readForm();
+  if(!cur.name){ toast('성명을 입력하세요'); return; }
+  const d=Object.assign({}, cur); delete d.sig; d.id=uid();
+  const url=location.href.split('#')[0]+'#d='+enc(d);
+  if(!/^https?:/.test(location.protocol)){ alert('직원에게 링크로 보내려면 이 파일을 인터넷 주소(예: Vercel)에 올려서 열어야 합니다.\n지금처럼 파일로 열었을 때는 "이 폰에서 바로 서명받기"를 쓰세요.'); return; }
+  const text=`[최우영스시] ${cur.name}님 사직서 서명 요청\n아래 링크를 열어 내용을 확인하고 서명해 주세요.\n${url}`;
+  try{ if(navigator.share){ await navigator.share({title:'사직서 서명 요청', text}); return; } }catch(e){ if(e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(text); toast('링크를 복사했어요 · 카톡에 붙여넣으세요'); }catch(e){ prompt('아래 내용을 복사해 보내세요', text); }
+}
+/* ===== 서명창 ===== */
+const pad=$('pad'); let pctx, drawing=false, inked=false, last=null;
+function openPad(){
+  $('sigSheet').classList.add('show');
+  const r=pad.getBoundingClientRect(), dpr=Math.max(1, window.devicePixelRatio||1);
+  pad.width=Math.round(r.width*dpr); pad.height=Math.round(r.height*dpr);
+  pctx=pad.getContext('2d'); pctx.scale(dpr,dpr); pctx.lineCap='round'; pctx.lineJoin='round'; pctx.strokeStyle='#0b2a6b'; pctx.lineWidth=3.2;
+  inked=false;
+}
+function pt(e){ const r=pad.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+pad.addEventListener('pointerdown',e=>{ e.preventDefault(); pad.setPointerCapture(e.pointerId); drawing=true; last=pt(e); pctx.beginPath(); pctx.arc(last.x,last.y,1.5,0,Math.PI*2); pctx.fillStyle='#0b2a6b'; pctx.fill(); inked=true; });
+pad.addEventListener('pointermove',e=>{ if(!drawing) return; e.preventDefault(); const p=pt(e); pctx.beginPath(); pctx.moveTo(last.x,last.y); pctx.lineTo(p.x,p.y); pctx.stroke(); last=p; });
+['pointerup','pointercancel','pointerleave'].forEach(t=>pad.addEventListener(t,()=>drawing=false));
+$('padClear').onclick=()=>{ pctx.save(); pctx.setTransform(1,0,0,1,0,0); pctx.clearRect(0,0,pad.width,pad.height); pctx.restore(); inked=false; };
+$('padCancel').onclick=()=>$('sigSheet').classList.remove('show');
+function trimmed(){
+  const w=pad.width, h=pad.height, d=pctx.getImageData(0,0,w,h).data; let x0=w,y0=h,x1=0,y1=0;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(d[(y*w+x)*4+3]>10){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  if(x1<=x0||y1<=y0) return null;
+  const m=8, c=document.createElement('canvas'); c.width=x1-x0+m*2; c.height=y1-y0+m*2;
+  c.getContext('2d').drawImage(pad, x0-m, y0-m, c.width, c.height, 0, 0, c.width, c.height);
+  const k=Math.min(1, 600/c.width); if(k<1){ const c2=document.createElement('canvas'); c2.width=Math.round(c.width*k); c2.height=Math.round(c.height*k); c2.getContext('2d').drawImage(c,0,0,c2.width,c2.height); return c2.toDataURL('image/png'); }
+  return c.toDataURL('image/png');
+}
+let saving=false;
+$('padSave').onclick=async()=>{
+  if(saving) return;
+  if(!inked){ toast('서명을 먼저 해 주세요'); return; }
+  const sig=trimmed(); if(!sig){ toast('서명을 먼저 해 주세요'); return; }
+  if(!confirm(`${cur.name}님 서명을 저장할까요?\n\n저장하면 사직서에 고정되어 수정할 수 없습니다.\n작성일: ${kDate(todayStr())}`)) return;
+  saving=true; $('padSave').disabled=true; $('padSave').textContent='저장 중…';
+  const now=Date.now();
+  cur=Object.assign({}, cur, {sig, signedAt:now, signedDate:todayStr()});
+  const S=store(); S.docs=S.docs||{}; S.docs[cur.id]=cur; if(!location.hash){ S.lastSigned=cur.id; delete S.pendingId; }
+  if(!storeSave(S)){ /* 저장 실패해도 화면에는 고정해서 바로 공유할 수 있게 */ }
+  $('padSave').textContent='대표님께 제출 중…';
+  try{ await cloudPut(cur); cur.uploaded = true; const S2=store(); if(S2.docs && S2.docs[cur.id]){ S2.docs[cur.id].uploaded = true; delete S2.docs[cur.id].upErr; storeSave(S2); } }catch(e){ cur.uploaded = false; const S2=store(); if(S2.docs && S2.docs[cur.id]){ S2.docs[cur.id].upErr = fbMsg(e) + ' · ' + String((e && (e.code||e.message)) || e).slice(0,120) + ' · ' + location.protocol; storeSave(S2); } }
+  $('sigSheet').classList.remove('show');   // 저장 누르면 서명창 닫힘
+  mode='view'; await render(); saving=false; $('padSave').disabled=false; $('padSave').textContent='저장';
+  try{ await saveImg(); toast('서명 고정 · A4 사직서 이미지를 이 폰에 저장했어요 (다운로드·갤러리)'); }catch(e){ toast('서명이 사직서에 고정되었습니다'); }
+};
+/* ===== 공유 · 저장 ===== */
+async function docFile(){ const c=await drawA4(cur), b=await canvasBlob(c); return new File([b], fileName(cur), {type:'image/png'}); }
+async function shareDoc(mail){
+  const f=await docFile(), subject=`[최우영스시] 사직서 - ${cur.dept} ${cur.rank} ${cur.name} (${kDate(cur.signedDate)} 서명)`;
+  const text=`${subject}\n사직희망일: ${kDate(cur.last)}\n사직사유: ${(cur.reasons||[]).join(', ')}`;
+  try{
+    if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:subject, text}); return; }
+  }catch(e){ if(e.name==='AbortError') return; }
+  // 공유를 못 하는 기기(컴퓨터 등): 이미지 저장 후 메일 쓰기 열기
+  await saveImg();
+  if(mail) setTimeout(()=>{ location.href='mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(text+'\n\n(저장된 사직서 이미지를 첨부해 주세요)'); }, 600);
+  else toast('이미지를 저장했어요 · 원하는 곳에 첨부하세요');
+}
+async function saveImg(){
+  const f=await docFile(), a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000); toast('A4 이미지를 저장했어요');
+}
+$('adminBtn').onclick=()=>{
+  if(isAdmin){ isAdmin=false; boot(); toast('관리자에서 나왔습니다'); return; }
+  $('pwIn').value=''; $('pwMsg').textContent=''; $('pwSheet').style.display='flex'; setTimeout(()=>$('pwIn').focus(),50);
+};
+function pwCheck(){
+  if(sha256($('pwIn').value)===ADMIN_HASH){ isAdmin=true; $('pwSheet').style.display='none'; boot(); toast('관리자 모드'); }
+  else { $('pwMsg').textContent='비밀번호가 맞지 않아요'; $('pwMsg').style.color='#b23b3b'; $('pwIn').select(); }
+}
+$('pwOk').onclick=pwCheck; $('pwIn').addEventListener('keydown',e=>{ if(e.key==='Enter') pwCheck(); });
+$('pwCancel').onclick=()=>$('pwSheet').style.display='none';
+window.addEventListener('hashchange', boot);
+window.addEventListener('online', retryPending);
+setTimeout(retryPending, 1500);
+setInterval(retryPending, 10000);
+boot();
+</script>
+</body>
+</html>
