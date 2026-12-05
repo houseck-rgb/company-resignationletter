@@ -5,6 +5,42 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#172e3d">
 <title>사직서 서명 · 최우영스시</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script>
+/* 카톡·네이버 등 앱 안이나 삼성 인터넷으로 열리면 크롬으로 자동 연결 (안드로이드) · 카톡 아이폰은 사파리로 */
+(function(){
+  var ua = navigator.userAgent || '', url = location.href;
+  /* 실제 인터넷 주소(https)에서 바로 열렸을 때만 · 미리보기 창·파일 열기에서는 건너뜀 */
+  if(!/^https?:$/.test(location.protocol) || !location.host) return;
+  try{ if(window.top !== window.self) return; }catch(e){ return; }
+  if(/[?&]stay=1/.test(location.search)) return;
+  try{ if(sessionStorage.getItem('cwy-to-chrome')) return; }catch(e){}
+  var android = /Android/i.test(ua), kakao = /KAKAOTALK/i.test(ua);
+  var other = /SamsungBrowser|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|; wv\)/i.test(ua);
+  if(!kakao && !other) return;
+  try{ sessionStorage.setItem('cwy-to-chrome', '1'); }catch(e){}
+  if(android){
+    var base = url.split('#')[0], hash = url.indexOf('#') >= 0 ? url.slice(url.indexOf('#')) : '';
+    var fallback = base + (base.indexOf('?') < 0 ? '?' : '&') + 'stay=1' + hash;
+    try{ location.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end'; }catch(e){}
+  } else if(kakao){
+    try{ location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url); }catch(e){}
+  }
+})();
+/* 화면을 처음 누르면 주소창 없는 전체 화면으로 */
+(function(){
+  function full(){
+    var d = document.documentElement;
+    if(document.fullscreenElement || document.webkitFullscreenElement) return;
+    var f = d.requestFullscreen || d.webkitRequestFullscreen;
+    if(!f) return;
+    try{ var p = f.call(d, {navigationUI:'hide'}); if(p && p.catch) p.catch(function(){}); }catch(e){}
+  }
+  document.addEventListener('click', full, true);
+  document.addEventListener('touchend', full, true);
+})();
+</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
@@ -49,10 +85,10 @@ input[type=text],input[type=date],input[type=email]{width:100%;padding:11px;bord
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#172e3d;color:#fff;padding:11px 18px;border-radius:24px;font-size:14px;z-index:80;max-width:calc(100vw - 28px);text-align:center;display:none}
 @media(max-width:480px){.reasons{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
 @media print{@page{size:A4;margin:0}body{background:#fff}header,.card:not(.printOnly),.notice,.done,.btns,.tabs,#sigSheet,.toast,.hint{display:none!important}main{padding:0;max-width:none}.printOnly{border:0;padding:0;margin:0}.preview{border:0;box-shadow:none;border-radius:0;width:210mm;height:297mm}}
-</style>
+.storeTabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.storeTabs button{min-height:40px;padding:6px 14px;font-size:14px}.storeTabs button.on{background:#245968;border-color:#245968;color:#fff}.stag{display:inline-block;font-size:11.5px;font-weight:700;background:#e6eef2;color:#2c5565;border-radius:6px;padding:1px 6px;margin-right:4px}</style>
 </head>
 <body>
-<header><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>최우영스시 · 사직서</b><small id="hsub"></small></div><button type="button" id="adminBtn" style="background:#ffffff1f;border-color:#ffffff40;color:#fff;min-height:40px;padding:6px 12px;font-size:13px">🔒 관리자</button></div></header>
+<header><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><small id="hsub" style="font-size:14px;color:#d6e4ea;margin:0"></small></div><button type="button" id="adminBtn" style="background:#ffffff1f;border-color:#ffffff40;color:#fff;min-height:40px;padding:6px 12px;font-size:13px">🔒 관리자</button></div></header>
 <main id="app"></main>
 
 <div id="sigSheet" role="dialog" aria-modal="true" aria-labelledby="sigT">
@@ -64,17 +100,41 @@ input[type=text],input[type=date],input[type=email]{width:100%;padding:11px;bord
   </div>
 </div>
 <div id="pwSheet" style="position:fixed;inset:0;z-index:60;background:#0d1b23cc;display:none;align-items:center;justify-content:center;padding:16px"><div class="card" style="width:100%;max-width:380px;margin:0"><h2>🔒 관리자 비밀번호</h2><input type="password" id="pwIn" autocomplete="off" style="width:100%;padding:12px;border:1px solid #cfdbe2;border-radius:10px;font-size:17px" placeholder="비밀번호"><p class="hint" id="pwMsg"></p><div class="btns"><button type="button" id="pwCancel">닫기</button><button type="button" class="primary" id="pwOk">확인</button></div></div></div>
+<div id="saveSheet" style="position:fixed;inset:0;z-index:70;background:#0d1b23f0;display:none;flex-direction:column;align-items:center;padding:14px;overflow:auto">
+  <div id="saveMsg" style="color:#fff;font-weight:800;font-size:17px;text-align:center;margin:6px 0 4px">✅ 사진을 이 폰에 저장했어요</div>
+  <div style="color:#c9d8df;font-size:13px;text-align:center;margin-bottom:10px;line-height:1.5">내 파일 → <b style="color:#ffd54a">다운로드</b> 폴더에서 볼 수 있어요<br>사진으로도 필요하면 아래를 <b style="color:#ffd54a">길게 눌러 → 이미지 저장</b></div>
+  <img id="saveImgEl" alt="서명된 사직서 A4" style="width:100%;max-width:620px;height:auto;background:#fff;border-radius:6px;-webkit-touch-callout:default;user-select:auto">
+  <div style="display:flex;gap:8px;margin:14px 0 calc(14px + env(safe-area-inset-bottom))"><button type="button" id="savePdfAgain" class="primary" style="min-width:150px">📄 PDF 다시 저장</button><button type="button" id="saveClose" style="min-width:120px">닫기</button></div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
 'use strict';
 /* ===== 기본 내용 (대표님이 바꿀 수 있음) ===== */
 const DEFAULT = {
-  company:'최우영스시', ceo:'최우영', bizNo:'383-86-00307', bizAddr:'서울특별시 구로구 디지털로 288, 지1층 비118호(구로동, 대륭포스트타워1차)',
-  dept:'홀', rank:'과장', name:'신영순', birth:'1971-08-09',
-  addr:'서울특별시 구로구 구로3동 212-8 대륭포스트타워 1차 지하1층',
-  join:'2023-08-01', last:'2026-11-24', reasons:['건강']
+  store:'구로', company:'(주)최우영스시', ceo:'최우영', coFull:true,
+  dept:'', rank:'', name:'', birth:'',
+  addr:'',
+  join:'', last:'', reasons:[]
 };
+const EMP_KEYS = ['dept','rank','name','birth','addr','join','last'];
+/* ===== 매장별 회사 정보 (관리자 화면에서 바꾸면 저장됨) ===== */
+const STORES = [
+  {id:'구로',   company:'(주)최우영스시', ceo:'최우영'},
+  {id:'종로',   company:'최우영스시야',   ceo:'최우영'},
+  {id:'여의도', company:'최우영스시야',   ceo:'최우영'},
+  {id:'가산',   company:'최우영고기야',   ceo:'최우영'},
+  {id:'영등포', company:'최우영수산',     ceo:'최우영'}
+];
+const STORE_KEY = 'cwy-resign-stores-v1';
+let storeCfg = {}; try{ storeCfg = JSON.parse(localStorage.getItem(STORE_KEY)||'{}')||{}; }catch(e){}
+let listStore = '전체';
+function storeInfo(id){ return Object.assign({}, STORES.find(x=>x.id===id) || STORES[0], storeCfg[id] || {}); }
+function storeOf(d){ return d.store || '구로'; }
+const DEFAULT_V = 'd3';   /* 기본 내용을 바꾸면 이 값을 바꿔서, 폰에 남은 예전 입력보다 새 기본 내용이 먼저 보이게 함 */
+function coName(d){ return d.coFull ? (d.company||'') : '(주)' + (d.company||''); }
+function brandOf(d){ return coName(d).replace(/\(주\)|주식회사|\(유\)/g,'').trim() || '회사'; }
+function draftOf(S){ return (S.draft && S.draft._v===DEFAULT_V) ? S.draft : {}; }
 const REASONS = ['개인사유','권고사직','건강','거주지변동','계약만료','가사사정','결혼','출산'];
 const KEY = 'cwy-resign-v1';
 const ADMIN_HASH = '0c5a09abb5b14e448148958e8b694385214a4040a2e54269c55a8b7dc8510f87';
@@ -142,7 +202,7 @@ const cloudParts = {};
 function watchCloud(){
   if(!DBS.length || unsub) return;
   const subs = DBS.map(x=>x.db.collection(COL).onSnapshot(snap=>{
-      const m = {}; snap.forEach(d=>m[d.id] = d.data()); cloudParts[x.name] = m; x.ok = true; x.err = '';
+      const m = {}; snap.forEach(d=>{ if(d.id==='_stores'){ const v=d.data()||{}; if(v.map){ storeCfg=Object.assign({}, storeCfg, v.map); try{ localStorage.setItem(STORE_KEY, JSON.stringify(storeCfg)); }catch(e){} } return; } m[d.id] = d.data(); }); cloudParts[x.name] = m; x.ok = true; x.err = '';
       cloudDocs = Object.assign({}, ...Object.values(cloudParts)); cloudErr = DBS.some(y=>y.ok) ? '' : cloudErr; cloudRaw = ''; renderList(); },
     err=>{ x.ok = false; x.err = String(err.code || err.message); if(!DBS.some(y=>y.ok)){ cloudErr = fbMsg(err); cloudRaw = DBS.map(y=>y.name + ': ' + (y.ok ? 'OK' : (y.err || '대기'))).join(' / '); }
       renderList(); setTimeout(()=>{ if(isAdmin && mode==='edit' && !DBS.some(y=>y.ok)){ unsub = null; watchCloud(); } }, 8000); }));
@@ -150,12 +210,19 @@ function watchCloud(){
 }
 function renderList(){
   const el = $('docList'); if(!el) return;
-  const S = store(), all = Object.assign({}, cloudDocs);
-  Object.values(S.docs || {}).forEach(d=>{ if(d.sig && !all[d.id]) all[d.id] = Object.assign({}, d, {_local:true}); });
+  const S = store(), all0 = Object.assign({}, cloudDocs);
+  Object.values(S.docs || {}).forEach(d=>{ if(d.sig && !all0[d.id]) all0[d.id] = Object.assign({}, d, {_local:true}); });
+  const all = {}; Object.entries(all0).forEach(([k,d])=>{ if(k.charAt(0)!=='_' && (listStore==='전체' || storeOf(d)===listStore)) all[k]=d; });
+  const cnt = id=>Object.entries(all0).filter(([k,d])=>k.charAt(0)!=='_' && d.sig && (id==='전체'||storeOf(d)===id)).length;
+  const W = Object.values(all).filter(d=>!d.sig && d.status==='pending').sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   const L = Object.values(all).filter(d=>d.sig).sort((a,b)=>(b.signedAt||0)-(a.signedAt||0)); if(DBS.some(y=>y.ok)) cloudErr = '';
-  el.innerHTML = `<div class="card list"><h2>✅ 서명 완료된 사직서 <small style="font-weight:500;color:${cloudErr||!fdb?'#b23b3b':'#2f7a56'}">${!DBS.length ? '⚠ 인터넷 연결을 확인하세요' : cloudErr ? '⚠ ' + esc(cloudErr) : '☁️ 직원이 서명하면 바로 여기에 나타나요'}</small></h2>${cloudErr ? `<p class="hint" style="word-break:break-all">상세: ${esc(cloudRaw)} · 주소: ${esc(location.protocol + '//' + location.host)}<br>8초마다 자동으로 다시 연결합니다.</p><button type="button" id="reconn">🔄 지금 다시 연결</button>` : ''}` +
-    (L.length ? L.map(d=>`<button type="button" data-open="${esc(d.id)}">${esc(d.name)} · ${esc(d.dept)} ${esc(d.rank)}${d._local ? ' <span style="color:#b25b00">📱 아직 서버 전송 안 됨</span>' + (d.upErr ? `<small style="color:#b23b3b">이유: ${esc(d.upErr)}</small>` : '') : ''}<small>${kDate(d.signedDate)} 서명 · ${new Date(d.signedAt).toLocaleString('ko-KR')} · 사직희망일 ${kDate(d.last)}</small></button>`).join('') : '<p class="hint">아직 서명된 사직서가 없어요.</p>') + `</div>`;
+  el.innerHTML = `<div class="card list"><div class="storeTabs" style="margin-bottom:6px">${['전체',...STORES.map(x=>x.id)].map(id=>`<button type="button" data-lstore="${id}" class="${listStore===id?'on':''}">${id} ${cnt(id)}</button>`).join('')}</div><h2>✅ 서명 완료된 사직서 <small style="font-weight:500;color:${cloudErr||!fdb?'#b23b3b':'#2f7a56'}">${!DBS.length ? '⚠ 인터넷 연결을 확인하세요' : cloudErr ? '⚠ ' + esc(cloudErr) : '☁️ 직원이 서명하면 바로 여기에 나타나요'}</small></h2>${cloudErr ? `<p class="hint" style="word-break:break-all">상세: ${esc(cloudRaw)} · 주소: ${esc(location.protocol + '//' + location.host)}<br>8초마다 자동으로 다시 연결합니다.</p><button type="button" id="reconn">🔄 지금 다시 연결</button>` : ''}` +
+    (W.length ? `<p class="hint" style="margin:0 0 4px">⏳ 서명 기다리는 중 ${W.length}건</p>` + W.map(d=>`<button type="button" data-wait="${esc(d.id)}">⏳ <span class="stag">${esc(storeOf(d))}</span>${esc(d.name)} · ${esc(d.dept)} ${esc(d.rank)} <span style="color:#6d8290">서명 대기</span><small>${new Date(d.createdAt).toLocaleString('ko-KR')} 링크 보냄 · 누르면 링크 다시 보내기</small></button>`).join('') : '') + (L.length ? L.map(d=>`<button type="button" data-open="${esc(d.id)}"><span class="stag">${esc(storeOf(d))}</span>${esc(d.name)} · ${esc(d.dept)} ${esc(d.rank)}${d._local ? ' <span style="color:#b25b00">📱 아직 서버 전송 안 됨</span>' + (d.upErr ? `<small style="color:#b23b3b">이유: ${esc(d.upErr)}</small>` : '') : ''}<small>${kDate(d.signedDate)} 서명 · ${new Date(d.signedAt).toLocaleString('ko-KR')} · 사직희망일 ${kDate(d.last)}</small></button>`).join('') : '<p class="hint">아직 서명된 사직서가 없어요.</p>') + `</div>`;
+  el.querySelectorAll('[data-lstore]').forEach(b=>b.onclick=()=>{ listStore=b.dataset.lstore; renderList(); });
   if($('reconn')) $('reconn').onclick=()=>{ if(unsub){ try{ unsub(); }catch(e){} unsub=null; } cloudErr='연결 중…'; renderList(); watchCloud(); };
+  el.querySelectorAll('[data-wait]').forEach(b=>b.onclick=async()=>{ const d=all[b.dataset.wait], url=location.href.split('#')[0]+'#r='+d.id, text=`[${brandOf(d)}] ${d.name}님, 사직서 서명 부탁드립니다.\n아래 링크에서 내용을 확인하고 서명해 주세요.\n${url}`;
+    try{ if(navigator.share){ await navigator.share({title:'사직서 서명 요청', text}); return; } }catch(e){ if(e.name==='AbortError') return; }
+    try{ await navigator.clipboard.writeText(text); toast('링크를 복사했어요'); }catch(e){ prompt('아래 내용을 복사해 보내세요', text); } });
   el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{ cur = Object.assign({}, all[b.dataset.open]); delete cur._local; mode='view'; render(); });
 }
 const $ = id=>document.getElementById(id);
@@ -235,64 +302,87 @@ async function drawA4(doc){
   const sig=await loadImg(doc.sig);
   if(sig){ const bw=300, bh=150, k=Math.min(bw/sig.width, bh/sig.height), w=sig.width*k, h=sig.height*k, cx=R-tailW/2; x.drawImage(sig, Math.min(cx-w/2, W-80-w), sy-h/2, w, h); }
   // 하단
-  x.textAlign='center'; x.font=`800 58px ${FONT}`; x.fillText(`(주)${doc.company} 대표 ${doc.ceo} 귀하`, W/2, 2090);
+  x.textAlign='center'; x.font=`800 58px ${FONT}`; x.fillText(`${coName(doc)} 대표 ${doc.ceo} 귀하`, W/2, 2090);
 
   return c;
 }
-function canvasBlob(c){ return new Promise(r=>c.toBlob(r,'image/png')); }
-function fileName(doc){ return `사직서_${doc.name}_${doc.signedDate||todayStr()}.png`; }
+function canvasBlob(c){ return new Promise(r=>c.toBlob(r,'image/jpeg',0.92)); }   /* 카톡·메일 모두 받는 JPG */
+function fileName(doc){ return `사직서_${storeOf(doc)}_${doc.name}_${doc.signedDate||todayStr()}.jpg`; }
 
 /* ===== 화면 ===== */
-let mode='edit', cur=null;   // edit: 대표님 작성 · sign: 직원 서명 · view: 서명 완료본
+let mode='edit', cur=null, viewOnly=false;   // edit: 대표님 작성 · sign: 직원 서명 · view: 서명 완료본
+async function loadShort(id){
+  const S=store(), saved=(S.docs||{})[id];
+  if(saved && saved.sig){ cur=saved; mode='view'; render(); return; }
+  mode='loading'; render();
+  for(let k=0;k<3;k++){
+    for(const x of DBS){ try{ const snap=await withTimeout(x.db.collection(COL).doc(id).get(), 12000); if(snap.exists){ const d=snap.data(); cur=Object.assign({}, d, {id}); if(d.sig){ cur.uploaded=true; mode='view'; } else if(viewOnly){ mode='missing'; } else { delete cur.status; delete cur.createdAt; mode='sign'; } render(); return; } }catch(e){} }
+    await new Promise(z=>setTimeout(z,1500));
+  }
+  mode='missing'; render();
+}
 function boot(){
+  const v=location.hash.match(/^#v=([\w-]+)$/);
+  if(v){ viewOnly=true; $('adminBtn').style.display='none'; loadShort(v[1]); return; }
+  const r=location.hash.match(/^#r=([\w-]+)$/);
+  if(r){ $('adminBtn').style.display='none'; loadShort(r[1]); return; }
   const h=location.hash.match(/^#d=(.+)$/);
   $('adminBtn').style.display=h?'none':'';   // 링크로 받은 직원 폰에는 관리자 버튼 없음
   $('adminBtn').textContent=isAdmin?'🔓 관리자 나가기':'🔒 관리자';
   if(h){ try{ const d=dec(h[1]); const S=store(), saved=(S.docs||{})[d.id]; cur=saved||d; mode=saved&&saved.sig?'view':'sign'; render(); return; }catch(e){ toast('링크가 손상되었어요'); } }
   const S=store();
-  if(isAdmin){ cur=Object.assign({}, DEFAULT, S.draft||{}, {id:uid()}); mode='edit'; render(); return; }
+  if(isAdmin){ cur=Object.assign({}, DEFAULT, draftOf(S), {id:uid()}); mode='edit'; render(); return; }
   /* 이 폰에서 방금 서명한 사직서가 있으면 고정된 모습 그대로 보여 줌 */
   const lastDone=S.lastSigned && (S.docs||{})[S.lastSigned];
   if(lastDone && lastDone.sig){ cur=lastDone; mode='view'; render(); return; }
-  cur=Object.assign({}, DEFAULT, S.draft||{}, {id:S.pendingId||uid()}); delete cur.sig; delete cur.signedAt; delete cur.signedDate;
+  cur=Object.assign({}, DEFAULT, draftOf(S), {id:S.pendingId||uid()}); delete cur.sig; delete cur.signedAt; delete cur.signedDate;
   mode='sign'; render();
 }
 async function render(){
   const app=$('app');
   if(mode==='edit'){
-        $('hsub').textContent='관리자 · 사직서 내용 작성 → 서명 요청';
+        $('hsub').textContent=`관리자 · ${cur.store||'구로'} 사직서 작성 → 서명 요청`;
     app.innerHTML=`
-      <div class="card"><h2>📝 사직서 내용</h2>
+      <datalist id="dl-co"><option value="(주)최우영스시"></datalist>
+      <datalist id="dl-dept"><option value="홀"><option value="주방"><option value="설거지"><option value="카운터"></datalist>
+      <datalist id="dl-rank"><option value="사원"><option value="주임"><option value="대리"><option value="과장"><option value="실장"><option value="점장"></datalist>
+      <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><h2 style="margin:0">📝 사직서 내용</h2><button type="button" id="newDoc" style="min-height:40px;font-size:13px;padding:6px 12px">🆕 다음 직원 새로 쓰기</button></div>
+        <div class="storeTabs">${STORES.map(x=>`<button type="button" data-store="${x.id}" class="${(cur.store||'구로')===x.id?'on':''}">${x.id}</button>`).join('')}</div>
         <div class="grid">
-          <div><label>상호</label><input type="text" id="f-company" value="${esc(cur.company)}"></div>
-          <div><label>대표</label><input type="text" id="f-ceo" value="${esc(cur.ceo)}"></div>
-          <div><label>사업자등록번호</label><input type="text" id="f-bizNo" value="${esc(cur.bizNo)}"></div>
-          <div><label>사업장 주소</label><input type="text" id="f-bizAddr" value="${esc(cur.bizAddr)}"></div>
-          <div><label>소속</label><input type="text" id="f-dept" value="${esc(cur.dept)}"></div>
-          <div><label>직위 / 직급</label><input type="text" id="f-rank" value="${esc(cur.rank)}"></div>
-          <div><label>성명</label><input type="text" id="f-name" value="${esc(cur.name)}"></div>
+          <div><label>회사명 (사직서 맨 아래에 그대로)</label><input type="text" id="f-company" list="dl-co" value="${esc(coName(cur))}"></div>
+          <div><label>대표자</label><input type="text" id="f-ceo" value="${esc(cur.ceo)}"></div>
+          <div><label>소속</label><input type="text" id="f-dept" list="dl-dept" placeholder="예: 홀" value="${esc(cur.dept)}"></div>
+          <div><label>직위 / 직급</label><input type="text" id="f-rank" list="dl-rank" placeholder="예: 사원" value="${esc(cur.rank)}"></div>
+          <div><label>성명</label><input type="text" id="f-name" placeholder="직원 이름" value="${esc(cur.name)}"></div>
           <div><label>생년월일</label><input type="date" id="f-birth" value="${esc(cur.birth)}"></div>
-          <div class="full"><label>주소</label><input type="text" id="f-addr" value="${esc(cur.addr)}"></div>
+          <div class="full"><label>주소</label><input type="text" id="f-addr" placeholder="직원 주소" value="${esc(cur.addr)}"></div>
           <div><label>입사일</label><input type="date" id="f-join" value="${esc(cur.join)}"></div>
           <div><label>사직희망일 (마지막 근무일)</label><input type="date" id="f-last" value="${esc(cur.last)}"></div>
           <div class="full"><label>사직사유</label><div class="reasons">${REASONS.map(r=>`<label><input type="checkbox" data-reason="${r}" ${(cur.reasons||[]).includes(r)?'checked':''}>${r}</label>`).join('')}</div></div>
         </div>
         <p class="hint">작성일은 직원이 서명하는 날짜로 자동으로 들어갑니다.</p>
-        <p class="hint" style="font-size:11.5px">버전 v5 · 연결: ${DBS.map(x=>esc(x.name) + (x.ok===true ? ' ✅' : x.ok===false ? ' ❌' : ' …')).join(' / ') || '없음'}</p>
+        <p class="hint" style="font-size:11.5px">버전 v18 · 연결: ${DBS.map(x=>esc(x.name) + (x.ok===true ? ' ✅' : x.ok===false ? ' ❌' : ' …')).join(' / ') || '없음'}</p>
       </div>
       <div class="card printOnly"><img class="preview" id="pv" alt="사직서 미리보기"></div>
       <div class="card"><h2>✍️ 서명 받기</h2>
         <button type="button" class="big primary" id="sendLink">💬 직원에게 서명 링크 보내기</button>
         <button type="button" class="big" id="signHere">📱 이 폰에서 바로 서명받기 (관리자 잠금)</button>
-        <p class="hint">직원이 링크를 열어 서명하고 저장하면, 서명이 고정된 A4 사직서 이미지를 <b>메일·카톡으로 대표님께 보내는 버튼</b>이 나옵니다.</p>
+        <p class="hint">직원이 짧은 링크를 열어 서명하고 저장하면, 아래 <b>서명 완료된 사직서</b> 목록에 바로 나타납니다.</p>
       </div>
       <div id="docList"></div>`;
     app.querySelectorAll('input').forEach(el=>el.addEventListener('change',()=>{ readForm(); refreshPreview(); }));
-    $('sendLink').onclick=sendLink; $('signHere').onclick=()=>{ readForm(); const miss=[['name','성명'],['dept','소속'],['rank','직위/직급'],['last','사직희망일']].filter(([k])=>!cur[k]).map(([,n])=>n); if(miss.length){ toast(miss.join('·')+'을(를) 입력하세요'); return; } if(!(cur.reasons||[]).length){ toast('사직사유를 하나 이상 체크하세요'); return; } const S=store(); S.pendingId=uid(); delete S.lastSigned; storeSave(S); isAdmin=false; boot(); toast('관리자 잠금 · 직원에게 폰을 건네 주세요'); };
+    $('sendLink').onclick=sendLink;
+    app.querySelectorAll('[data-store]').forEach(b=>b.onclick=()=>{ readForm(); cur.store=b.dataset.store; const si=storeInfo(cur.store); cur.company=si.company; cur.ceo=si.ceo; cur.coFull=true; saveDraft(); render(); toast(cur.store+' · '+si.company); });
+    ['f-company','f-ceo'].forEach(id=>$(id).addEventListener('change',()=>{ const st=cur.store||'구로'; storeCfg[st]={company:$('f-company').value.trim(), ceo:$('f-ceo').value.trim()}; try{ localStorage.setItem(STORE_KEY, JSON.stringify(storeCfg)); }catch(e){} if(DBS.length) DBS.forEach(x=>x.db.collection(COL).doc('_stores').set({map:storeCfg}).catch(()=>{})); toast(st+' 회사 정보를 저장했어요'); }));
+    $('newDoc').onclick=()=>{ if(cur.name && !confirm(`${cur.name}님 정보를 비우고 다음 직원 사직서를 새로 쓸까요?\n(보낸 링크·서명된 사직서는 그대로 남아요)`)) return; EMP_KEYS.forEach(k=>cur[k]=''); cur.reasons=[]; const S=store(); S.draft=Object.assign(draftOf(S), {store:cur.store, company:cur.company, ceo:cur.ceo, coFull:true, reasons:[], _v:DEFAULT_V}); EMP_KEYS.forEach(k=>S.draft[k]=''); storeSave(S); render(); toast('직원 정보를 비웠어요 · 새로 입력하세요'); };
+    $('signHere').onclick=()=>{ readForm(); if(!formOk()) return; const S=store(); S.pendingId=uid(); delete S.lastSigned; storeSave(S); isAdmin=false; boot(); toast('관리자 잠금 · 직원에게 폰을 건네 주세요'); };
     renderList(); watchCloud();
     refreshPreview();
     return;
   }
+  if(mode==='loading'){ $('hsub').textContent='사직서를 불러오는 중…'; app.innerHTML='<div class="card" style="text-align:center;padding:40px 14px">📄 사직서를 불러오는 중입니다…</div>'; return; }
+  if(mode==='missing'){ $('hsub').textContent='사직서를 찾을 수 없어요'; app.innerHTML='<div class="notice">링크가 만료되었거나 인터넷 연결이 불안정해요. 잠시 뒤 다시 열어 보시고, 계속 안 되면 대표님께 링크를 다시 요청해 주세요.</div>'; return; }
+  if(mode==='sign' && !cur.name && !location.hash){ $('hsub').textContent='사직서 서명'; app.innerHTML='<div class="card" style="text-align:center;padding:36px 14px">📄 아직 준비된 사직서가 없어요.<br><span class="hint">오른쪽 위 🔒 관리자에서 직원 정보를 입력한 뒤<br>서명 링크를 보내거나 이 폰에서 바로 서명받으세요.</span></div>'; return; }
   if(mode==='sign'){
     $('hsub').textContent=`${cur.name}님 · 내용을 확인하고 서명해 주세요`;
     app.innerHTML=`
@@ -309,19 +399,21 @@ async function render(){
   app.innerHTML=`
     <div class="done">✅ ${kDate(cur.signedDate)} 서명 완료 · 고정됨<small>${new Date(cur.signedAt).toLocaleString('ko-KR')} 저장 · 문서번호 ${esc(cur.id)}</small></div>
     <div class="card printOnly"><img class="preview" id="pv" alt="서명된 사직서"></div>
-    ${isAdmin?`<div class="btns">
-      <button type="button" class="wide mailBtn" id="shareMail">📧 메일로 보내기 (A4 이미지)</button>
-      <button type="button" id="shareAny">💬 카톡 등 공유</button>
-      <button type="button" id="saveImg">🖼 이미지 저장</button>
+    ${viewOnly?`<div class="btns"><button type="button" class="wide primary" id="savePdf">📄 PDF로 저장</button><button type="button" class="wide mailBtn" id="saveImg">🖼 사진으로 저장</button><button type="button" class="wide" id="printIt">🖨 A4 인쇄</button></div>` : isAdmin?`<div class="btns">
+      <button type="button" class="wide primary" id="savePdf">📄 PDF로 저장</button>
+      <button type="button" class="wide mailBtn" id="shareMail">📧 메일로 보내기</button>
+      <button type="button" id="shareAny">💬 카톡으로 보내기</button>
+      <button type="button" id="saveImg">🖼 사진으로 저장</button>
       <button type="button" class="wide" id="printIt">🖨 A4 인쇄</button>
       <button type="button" class="wide" id="backEdit">← 관리자 처음 화면</button>
       <button type="button" class="wide" id="delDoc" style="color:#b23b3b;border-color:#f0c4c4">🗑 이 사직서 삭제</button>
-    </div><p class="hint">메일 앱(Gmail·네이버 메일 등)을 고르면 A4 사직서 이미지가 첨부된 채로 열립니다.</p>`
-    : cur.uploaded ? `<div class="done" style="text-align:center">✅ 서명이 저장되고 제출되었습니다${linked ? '' : '<small>폰을 대표님께 돌려 드려 주세요.</small>'}</div>`
+    </div><p class="hint">PDF는 다운로드 폴더에 저장돼요. 메일에 첨부하거나 인쇄할 때 쓰세요.</p>`
+    : cur.uploaded ? `<div class="done" style="text-align:center">✅ 서명이 저장되고 제출되었습니다</div>`
     : `<div class="done" style="text-align:center">✅ 서명이 저장되었습니다<small>제출 중… 이 화면을 잠시 열어 두세요</small></div>`}`;
   if($('shareMail')) $('shareMail').onclick=()=>shareDoc(true);
   if($('shareAny')) $('shareAny').onclick=()=>shareDoc(false);
-  if($('saveImg')) $('saveImg').onclick=saveImg;
+  if($('saveImg')) $('saveImg').onclick=()=>saveImg();
+  if($('savePdf')) $('savePdf').onclick=()=>savePdf(false);
   if($('printIt')) $('printIt').onclick=()=>window.print();
   if($('backEdit')) $('backEdit').onclick=()=>{ mode='edit'; boot(); };
   if($('delDoc')) $('delDoc').onclick=async()=>{
@@ -331,10 +423,17 @@ async function render(){
     toast('삭제했습니다'); mode='edit'; boot(); };
   refreshPreview();
 }
+function formOk(){
+  const miss=[['company','회사명'],['ceo','대표자'],['name','성명'],['dept','소속'],['rank','직위/직급'],['last','사직희망일']].filter(([k])=>!cur[k]).map(([,n])=>n);
+  if(miss.length){ toast(miss.join('·')+'을(를) 입력하세요'); return false; }
+  if(!(cur.reasons||[]).length){ toast('사직사유를 하나 이상 체크하세요'); return false; }
+  return true;
+}
+function saveDraft(){ const S=store(); S.draft=Object.fromEntries(['store','company','ceo','dept','rank','name','birth','addr','join','last','reasons'].map(k=>[k,cur[k]])); S.draft._v=DEFAULT_V; S.draft.coFull=true; storeSave(S); }
 function readForm(){
-  ['company','ceo','bizNo','bizAddr','dept','rank','name','birth','addr','join','last'].forEach(k=>cur[k]=$('f-'+k).value.trim());
-  cur.reasons=[...document.querySelectorAll('[data-reason]')].filter(i=>i.checked).map(i=>i.dataset.reason);
-  const S=store(); S.draft=Object.fromEntries(['company','ceo','bizNo','bizAddr','dept','rank','name','birth','addr','join','last','reasons'].map(k=>[k,cur[k]])); storeSave(S);
+  ['company','ceo','dept','rank','name','birth','addr','join','last'].forEach(k=>cur[k]=$('f-'+k).value.trim());
+  cur.coFull=true; cur.reasons=[...document.querySelectorAll('[data-reason]')].filter(i=>i.checked).map(i=>i.dataset.reason);
+  const S=store(); S.draft=Object.fromEntries(['store','company','ceo','dept','rank','name','birth','addr','join','last','reasons'].map(k=>[k,cur[k]])); S.draft._v=DEFAULT_V; S.draft.coFull=true; storeSave(S);
 }
 let pvUrl=null;
 async function refreshPreview(doc){
@@ -344,11 +443,13 @@ async function refreshPreview(doc){
 }
 async function sendLink(){
   readForm();
-  if(!cur.name){ toast('성명을 입력하세요'); return; }
-  const d=Object.assign({}, cur); delete d.sig; d.id=uid();
-  const url=location.href.split('#')[0]+'#d='+enc(d);
+  if(!formOk()) return;
+  const d=Object.assign({}, cur); delete d.sig; delete d.signedAt; delete d.signedDate; d.id=uid(); d.status='pending'; d.createdAt=Date.now();
   if(!/^https?:/.test(location.protocol)){ alert('직원에게 링크로 보내려면 이 파일을 인터넷 주소(예: Vercel)에 올려서 열어야 합니다.\n지금처럼 파일로 열었을 때는 "이 폰에서 바로 서명받기"를 쓰세요.'); return; }
-  const text=`[최우영스시] ${cur.name}님 사직서 서명 요청\n아래 링크를 열어 내용을 확인하고 서명해 주세요.\n${url}`;
+  toast('링크 만드는 중…');
+  try{ await cloudPut(d); }catch(e){ alert('서버에 연결되지 않아 링크를 만들지 못했어요.\n인터넷을 확인하고 다시 눌러 주세요.\n(' + fbMsg(e) + ')'); return; }
+  const url=location.href.split('#')[0]+'#r='+d.id;
+  const text=`[${brandOf(cur)}] ${cur.name}님, 사직서 서명 부탁드립니다.\n아래 링크에서 내용을 확인하고 서명해 주세요.\n${url}`;
   try{ if(navigator.share){ await navigator.share({title:'사직서 서명 요청', text}); return; } }catch(e){ if(e.name==='AbortError') return; }
   try{ await navigator.clipboard.writeText(text); toast('링크를 복사했어요 · 카톡에 붙여넣으세요'); }catch(e){ prompt('아래 내용을 복사해 보내세요', text); }
 }
@@ -391,25 +492,64 @@ $('padSave').onclick=async()=>{
   try{ await cloudPut(cur); cur.uploaded = true; const S2=store(); if(S2.docs && S2.docs[cur.id]){ S2.docs[cur.id].uploaded = true; delete S2.docs[cur.id].upErr; storeSave(S2); } }catch(e){ cur.uploaded = false; const S2=store(); if(S2.docs && S2.docs[cur.id]){ S2.docs[cur.id].upErr = fbMsg(e) + ' · ' + String((e && (e.code||e.message)) || e).slice(0,120) + ' · ' + location.protocol; storeSave(S2); } }
   $('sigSheet').classList.remove('show');   // 저장 누르면 서명창 닫힘
   mode='view'; await render(); saving=false; $('padSave').disabled=false; $('padSave').textContent='저장';
-  try{ await saveImg(); toast('서명 고정 · A4 사직서 이미지를 이 폰에 저장했어요 (다운로드·갤러리)'); }catch(e){ toast('서명이 사직서에 고정되었습니다'); }
+  toast('서명이 사직서에 고정되었습니다'); try{ await savePdf(true); }catch(e){} try{ await saveImg(true, true); }catch(e){}   /* 서명 저장과 동시에 A4 사진 자동 저장 */
 };
 /* ===== 공유 · 저장 ===== */
-async function docFile(){ const c=await drawA4(cur), b=await canvasBlob(c); return new File([b], fileName(cur), {type:'image/png'}); }
+async function docFile(ascii){ const c=await drawA4(cur), b=await canvasBlob(c); return new File([b], ascii ? `resignation_${cur.signedDate||todayStr()}.jpg` : fileName(cur), {type:'image/jpeg'}); }
+async function viewLink(){
+  try{ if(!cur.uploaded && !cloudDocs[cur.id]){ await cloudPut(cur); cur.uploaded=true; } }catch(e){}
+  return location.href.split('#')[0] + '#v=' + cur.id;
+}
 async function shareDoc(mail){
-  const f=await docFile(), subject=`[최우영스시] 사직서 - ${cur.dept} ${cur.rank} ${cur.name} (${kDate(cur.signedDate)} 서명)`;
-  const text=`${subject}\n사직희망일: ${kDate(cur.last)}\n사직사유: ${(cur.reasons||[]).join(', ')}`;
-  try{
-    if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:subject, text}); return; }
-  }catch(e){ if(e.name==='AbortError') return; }
-  // 공유를 못 하는 기기(컴퓨터 등): 이미지 저장 후 메일 쓰기 열기
-  await saveImg();
-  if(mail) setTimeout(()=>{ location.href='mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(text+'\n\n(저장된 사직서 이미지를 첨부해 주세요)'); }, 600);
-  else toast('이미지를 저장했어요 · 원하는 곳에 첨부하세요');
+  const subject=`[${brandOf(cur)}] 사직서 - ${cur.dept} ${cur.rank} ${cur.name} (${kDate(cur.signedDate)} 서명)`;
+  const info=`성명: ${cur.name} (${cur.dept} ${cur.rank})\n작성일: ${kDate(cur.signedDate)}\n사직희망일: ${kDate(cur.last)}\n사직사유: ${(cur.reasons||[]).join(', ')}`;
+  if(mail){
+    /* 메일: 어떤 폰·메일 앱이든 열리도록 '보기 링크'를 넣어 메일 쓰기 화면을 바로 엶 */
+    toast('메일 준비 중…');
+    const url=await viewLink();
+    const body=`${info}\n\n서명된 사직서(A4) 보기·이미지 저장:\n${url}\n\n— ${coName(cur)}`;
+    location.href='mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+    return;
+  }
+  /* 카톡 등: 사진으로 보내기 → 안 되는 폰이면 보기 링크로 */
+  toast('공유 준비 중…');
+  const url=await viewLink(), msg=`${subject}\n${info}\n\n사직서 보기:\n${url}`;
+  try{ if(navigator.share){ await navigator.share({title:subject, text:msg}); return; } }catch(e){ if(e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(msg); toast('복사했어요 · 카톡에 붙여넣으세요'); }catch(e){ prompt('아래 내용을 복사해 보내세요', msg); }
 }
-async function saveImg(){
-  const f=await docFile(), a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 4000); toast('A4 이미지를 저장했어요');
+async function makePdf(doc){
+  const c=await drawA4(doc), blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.92));
+  const jpg=new Uint8Array(await blob.arrayBuffer()), te=new TextEncoder(), parts=[], offs=[]; let len=0;
+  const push=b=>{ if(typeof b==='string') b=te.encode(b); parts.push(b); len+=b.length; };
+  const obj=(n,body)=>{ offs[n]=len; push(n+' 0 obj\n'+body+'\nendobj\n'); };
+  push(new Uint8Array([37,80,68,70,45,49,46,52,10,37,226,227,207,211,10]));   // %PDF-1.4
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
+  const cs='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+  obj(4,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
+  offs[5]=len; push('5 0 obj\n<< /Type /XObject /Subtype /Image /Width '+c.width+' /Height '+c.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+' >>\nstream\n'); push(jpg); push('\nendstream\nendobj\n');
+  const xref=len; let x='xref\n0 6\n0000000000 65535 f \n'; for(let i=1;i<=5;i++) x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  push(x+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+  return new Blob(parts,{type:'application/pdf'});
 }
+function pdfName(doc){ return `사직서_${storeOf(doc)}_${doc.name}_${doc.signedDate||todayStr()}.pdf`; }
+async function savePdf(auto){
+  const b=await makePdf(cur);
+  const url=await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(b); });
+  try{ const a=document.createElement('a'); a.href=url; a.download=pdfName(cur); a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); }catch(e){}
+  toast(auto ? '서명된 사직서 PDF를 이 폰에 저장했어요' : 'PDF를 저장했어요 (다운로드 폴더)');
+}
+async function saveImg(auto, noDownload){
+  const c=await drawA4(cur), url=c.toDataURL('image/jpeg',0.9);
+  /* 1) 자동 다운로드 (다운로드 폴더 → 갤러리에 보임) */
+  if(!noDownload){ try{ const a=document.createElement('a'); a.href=url; a.download=fileName(cur); a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} }
+  /* 2) 막히는 폰을 위해 길게 눌러 저장 화면도 함께 */
+  $('saveImgEl').src=url; $('saveSheet').style.display='flex';
+  $('saveMsg').textContent = noDownload ? '✅ 서명된 사직서 PDF를 이 폰에 저장했어요' : auto ? '✅ 서명된 사직서 사진을 이 폰에 저장했어요' : '✅ 사진을 이 폰에 저장했어요';
+}
+$('savePdfAgain').onclick=()=>savePdf(false);
+$('saveClose').onclick=()=>{ $('saveSheet').style.display='none'; $('saveImgEl').removeAttribute('src'); };
 $('adminBtn').onclick=()=>{
   if(isAdmin){ isAdmin=false; boot(); toast('관리자에서 나왔습니다'); return; }
   $('pwIn').value=''; $('pwMsg').textContent=''; $('pwSheet').style.display='flex'; setTimeout(()=>$('pwIn').focus(),50);
